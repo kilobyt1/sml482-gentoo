@@ -85,6 +85,24 @@ Power on the box and press `Enter`/`Space` in your serial terminal to stop at `C
 
 ## 4. Optional: Xorg + JWM + VNC
 
+### Quick install (prebuilt binary packages — no compilation!)
+Download `sml482-gentoo-x11-binpkgs.tar.xz` from the [GitHub Releases](https://github.com/kilobyt1/sml482-gentoo/releases/latest) page and extract it on the box:
+```sh
+mkdir -p /var/cache/binpkgs /etc/portage/package.accept_keywords
+tar xJf sml482-gentoo-x11-binpkgs.tar.xz -C /var/cache/binpkgs
+echo "*/* **" > /etc/portage/package.accept_keywords/binpkgs
+emerge --usepkgonly --binpkg-respect-use=n --with-bdeps=n \
+  x11-base/xorg-server \
+  x11-drivers/xf86-video-fbdev \
+  x11-drivers/xf86-video-dummy \
+  x11-drivers/xf86-input-evdev \
+  x11-apps/xinit \
+  x11-apps/xauth \
+  x11-wm/jwm \
+  x11-misc/x11vnc
+```
+
+### Or build from source on your PC
 1. Build binary packages (`.gpkg.tar`) on your PC inside a local `qemu-mipsel-static` chroot:
    ```bash
    sudo bash scripts/build_x11_pkgs.sh
