@@ -1,0 +1,111 @@
+<?xml version="1.0"?>
+<JWM>
+    <RootMenu onroot="12">
+        <Program label="Terminal">xterm -bg rgb:0d/0e/14 -fg rgb:c0/ca/f5 +sb</Program>
+        <Program label="htop">xterm -bg rgb:0d/0e/14 -fg rgb:c0/ca/f5 +sb -T htop -e htop</Program>
+        <Program label="neofetch">xterm -bg rgb:0d/0e/14 -fg rgb:c0/ca/f5 +sb -T neofetch -e "bash -c 'neofetch; exec bash'"</Program>
+        <Separator/>
+        <Restart label="Reload JWM"/>
+        <Program label="Reboot">reboot</Program>
+        <Program label="Poweroff">poweroff</Program>
+    </RootMenu>
+
+    <Tray x="0" y="0" height="28" autohide="off" halign="fixed" valign="top">
+        <TrayButton label=" Gentoo ">root:1</TrayButton>
+        <Spacer width="6"/>
+        <TrayButton label=" Term ">exec:xterm -bg rgb:0d/0e/14 -fg rgb:c0/ca/f5 +sb</TrayButton>
+        <TrayButton label=" htop ">exec:xterm -bg rgb:0d/0e/14 -fg rgb:c0/ca/f5 +sb -T htop -e htop</TrayButton>
+        <Spacer width="6"/>
+        <Pager labeled="true"/>
+        <TaskList maxwidth="200"/>
+        <Clock format="%H:%M  %d.%m.%Y"/>
+    </Tray>
+
+    <Desktops width="4" height="1">
+        <Background type="gradient">#16161e:#2c2246</Background>
+        <Desktop name=" 1 "/>
+        <Desktop name=" 2 "/>
+        <Desktop name=" 3 "/>
+        <Desktop name=" 4 "/>
+    </Desktops>
+
+    <WindowStyle decorations="flat">
+        <Font>fixed</Font>
+        <Width>2</Width>
+        <Height>24</Height>
+        <Corner>0</Corner>
+        <Foreground>#565f89</Foreground>
+        <Background>#1a1b26</Background>
+        <Outline>#24283b</Outline>
+        <Active>
+            <Foreground>#c0caf5</Foreground>
+            <Background>#282a3a</Background>
+            <Outline>#bb9af7</Outline>
+        </Active>
+    </WindowStyle>
+
+    <TrayStyle decorations="flat">
+        <Font>fixed</Font>
+        <Background>#1a1b26</Background>
+        <Foreground>#c0caf5</Foreground>
+        <Outline>#24283b</Outline>
+        <Active>
+            <Foreground>#16161e</Foreground>
+            <Background>#bb9af7</Background>
+        </Active>
+    </TrayStyle>
+
+    <TaskListStyle list="desktop" group="false">
+        <Font>fixed</Font>
+        <Active>
+            <Foreground>#c0caf5</Foreground>
+            <Background>#3b4261</Background>
+        </Active>
+        <Foreground>#787c99</Foreground>
+        <Background>#1a1b26</Background>
+    </TaskListStyle>
+
+    <PagerStyle>
+        <Outline>#24283b</Outline>
+        <Foreground>#414868</Foreground>
+        <Background>#1a1b26</Background>
+        <Text>#c0caf5</Text>
+        <Active>
+            <Foreground>#bb9af7</Foreground>
+            <Background>#3b4261</Background>
+        </Active>
+    </PagerStyle>
+
+    <MenuStyle decorations="flat">
+        <Font>fixed</Font>
+        <Foreground>#c0caf5</Foreground>
+        <Background>#1a1b26</Background>
+        <Outline>#bb9af7</Outline>
+        <Active>
+            <Foreground>#16161e</Foreground>
+            <Background>#bb9af7</Background>
+        </Active>
+    </MenuStyle>
+
+    <ClockStyle>
+        <Font>fixed</Font>
+        <Foreground>#bb9af7</Foreground>
+        <Background>#1a1b26</Background>
+    </ClockStyle>
+
+    <FocusModel>click</FocusModel>
+    <MoveMode>outline</MoveMode>
+    <ResizeMode>outline</ResizeMode>
+    <DoubleClickSpeed>400</DoubleClickSpeed>
+    <DoubleClickDelta>4</DoubleClickDelta>
+
+    <Key key="Up">up</Key>
+    <Key key="Down">down</Key>
+    <Key key="Right">right</Key>
+    <Key key="Left">left</Key>
+    <Key key="Return">select</Key>
+    <Key key="Escape">escape</Key>
+    <Key mask="A" key="Tab">nextstacked</Key>
+    <Key mask="A" key="F4">close</Key>
+    <Key mask="A" key="Return">exec:xterm -bg rgb:0d/0e/14 -fg rgb:c0/ca/f5 +sb</Key>
+</JWM>

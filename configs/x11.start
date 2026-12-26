@@ -1,0 +1,11 @@
+#!/bin/sh
+(
+  sleep 2
+  nohup /usr/bin/Xorg :0 -keeptty -novtswitch -sharevts vt1 >/tmp/xorg.log 2>&1 &
+  sleep 4
+  DISPLAY=:0 /usr/bin/xrdb -merge /root/.Xresources 2>/dev/null || true
+  DISPLAY=:0 nohup /usr/bin/jwm >/tmp/jwm.log 2>&1 &
+  sleep 2
+  [ -f /root/wallpaper.bgra ] && [ -x /usr/local/bin/setbg ] && DISPLAY=:0 /usr/local/bin/setbg /root/wallpaper.bgra 2>/dev/null || true
+  DISPLAY=:0 nohup /usr/bin/x11vnc -display :0 -forever -shared -nopw -no6 -rfbversion 3.8 -noxdamage -defer 20 -wait 20 -rfbport 5900 >/tmp/x11vnc.log 2>&1 &
+) &

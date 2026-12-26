@@ -1,0 +1,17 @@
+# Backups, dumps, keys, logs
+*.bin
+*.img
+*.log
+*.key
+*.pem
+id_rsa*
+id_ed25519*
+backup/
+
+# Build artifacts & large tarballs
+chroot_build/
+binpkgs/
+stage3-*.tar.xz
+dropbear*.tar.bz2
+*.bgra
+sml
