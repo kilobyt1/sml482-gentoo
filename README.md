@@ -120,6 +120,22 @@ emerge --usepkgonly --binpkg-respect-use=n --with-bdeps=n \
 
 ---
 
+## 5. Bonus: IR Remote Control without a Kernel Driver (`BCM7231 KBD1`)
+
+The `sml` kernel has no Broadcom hardware IR driver, but CFE leaves the on-chip `KBD1` IR receiver (`0x104088c0`) powered on and configured. You can read 32-bit NEC remote codes directly via `/dev/mem` and inject them as X11 keystrokes:
+
+```sh
+# 1. Discover your remote's button codes:
+gcc -O2 tools/ir_watch.c -o /usr/local/bin/ir_watch
+/usr/local/bin/ir_watch
+
+# 2. Edit MAP[] in tools/ir2x11.c if needed, compile and run:
+gcc -O2 tools/ir2x11.c -o /usr/local/bin/ir2x11 -lX11 -lXtst
+DISPLAY=:0 /usr/local/bin/ir2x11 &
+```
+
+---
+
 ## Notes & Credits
 
 - Precompiled `sml` kernel (`3.3.8-3.3`) from [sw3nlab/sml482hd](https://github.com/sw3nlab/sml482hd).
