@@ -1,0 +1,140 @@
+From: sml482-gentoo
+Subject: [PATCH] MIPS/BMIPS/BCM7231: Enable open-source DRM VC4 (V3D 2.1) and keep CFE HDMI RDC alive
+
+1. Allow CONFIG_DRM_VC4 on BMIPS_GENERIC without RASPBERRYPI_FIRMWARE.
+2. In vc4_drv.c: skip aperture_remove_all_conflicting_devices() and fbdev
+   client setup for headless/render-only brcm,cygnus-vc4 so simplefb HDMI stays active.
+3. In vc4_v3d.c: wake BCM7231 V3D clocks & SRAM via CLKGEN (0x10420000) on cold
+   boot, pulse V3D_GR_BRIDGE SW_INIT (reg[1] + 0x08), and accept BCM7231's
+   V3D_IDENT0 (0x03443356) alongside 0x02443356.
+4. In arch/mips/bmips/setup.c: keep CFE's RDC display lists running (with
+   0x05800000 reserved in DTS) so HDMI simple-framebuffer stays live.
+
+--- a/drivers/gpu/drm/vc4/Kconfig
++++ b/drivers/gpu/drm/vc4/Kconfig
+@@ -1,9 +1,9 @@
+ # SPDX-License-Identifier: GPL-2.0-only
+ config DRM_VC4
+ 	tristate "Broadcom VC4 Graphics"
+-	depends on ARCH_BCM || ARCH_BCM2835 || COMPILE_TEST
++	depends on ARCH_BCM || ARCH_BCM2835 || BMIPS_GENERIC || COMPILE_TEST
+ 	# Make sure not 'y' when RASPBERRYPI_FIRMWARE is 'm'. This can only
+ 	# happen when COMPILE_TEST=y, hence the added !RASPBERRYPI_FIRMWARE.
+-	depends on RASPBERRYPI_FIRMWARE || (COMPILE_TEST && !RASPBERRYPI_FIRMWARE)
++	depends on RASPBERRYPI_FIRMWARE || BMIPS_GENERIC || (COMPILE_TEST && !RASPBERRYPI_FIRMWARE)
+ 	depends on DRM
+ 	depends on SND && SND_SOC
+--- a/drivers/gpu/drm/vc4/vc4_drv.c
++++ b/drivers/gpu/drm/vc4/vc4_drv.c
+@@ -331,11 +331,13 @@ static int vc4_drm_bind(struct device *dev)
+ 		}
+ 	}
+ 
+-	ret = aperture_remove_all_conflicting_devices(driver->name);
+-	if (ret) {
+-		if (firmware)
+-			rpi_firmware_put(firmware);
+-		goto err;
++	if (!of_device_is_compatible(dev->of_node, "brcm,cygnus-vc4")) {
++		ret = aperture_remove_all_conflicting_devices(driver->name);
++		if (ret) {
++			if (firmware)
++				rpi_firmware_put(firmware);
++			goto err;
++		}
+ 	}
+ 
+ 	if (firmware) {
+@@ -370,7 +372,8 @@ static int vc4_drm_bind(struct device *dev)
+ 	if (ret < 0)
+ 		goto err;
+ 
+-	drm_client_setup_with_fourcc(drm, DRM_FORMAT_RGB565);
++	if (!of_device_is_compatible(dev->of_node, "brcm,cygnus-vc4"))
++		drm_client_setup_with_fourcc(drm, DRM_FORMAT_RGB565);
+ 
+ 	return 0;
+--- a/drivers/gpu/drm/vc4/vc4_v3d.c
++++ b/drivers/gpu/drm/vc4/vc4_v3d.c
+@@ -8,6 +8,7 @@
+ 
+ #include <linux/clk.h>
+ #include <linux/component.h>
++#include <linux/delay.h>
+ #include <linux/platform_device.h>
+ #include <linux/pm_runtime.h>
+ #include <linux/reset.h>
+@@ -445,6 +446,45 @@ static int vc4_v3d_bind(struct device *dev, struct device *master, void *data)
+ 	if (!v3d->reset)
+ 		drm_warn(drm, "No V3D reset line in the device tree");
+ 
++	{
++		struct resource *bridge_res = platform_get_resource(pdev, IORESOURCE_MEM, 1);
++		if (bridge_res) {
++			/* Wake BCM7231 V3D clocks & SRAM via CLKGEN (0x10420000) on cold boot */
++			void __iomem *clkgen = ioremap(0x10420000, 0x1000);
++			if (clkgen) {
++				u32 v;
++				int i;
++				writel(readl(clkgen + 0x074) & ~1U, clkgen + 0x074);
++				writel(readl(clkgen + 0x078) & ~3U, clkgen + 0x078);
++				for (i = 0; i < 50; i++) {
++					udelay(10);
++					if (readl(clkgen + 0x068) & 1U)
++						break;
++				}
++				writel(readl(clkgen + 0x054) & ~1U, clkgen + 0x054);
++				writel(readl(clkgen + 0x218) | 1U, clkgen + 0x218);
++				v = (readl(clkgen + 0x230) & ~3U) | 2U;
++				writel(v, clkgen + 0x230);
++				udelay(10);
++				writel(readl(clkgen + 0x230) & ~3U, clkgen + 0x230);
++				udelay(10);
++				writel(readl(clkgen + 0x220) | 1U, clkgen + 0x220);
++				writel(readl(clkgen + 0x220) | 2U, clkgen + 0x220);
++				writel(readl(clkgen + 0x054) & ~1U, clkgen + 0x054);
++				udelay(100);
++				iounmap(clkgen);
++			}
++			void __iomem *bridge = devm_ioremap_resource(dev, bridge_res);
++			if (!IS_ERR(bridge)) {
++				writel(1, bridge + 0x08);
++				udelay(10);
++				writel(0, bridge + 0x08);
++				udelay(100);
++			}
++		}
++	}
++
+ 	ret = platform_get_irq(pdev, 0);
+ 	if (ret < 0)
+ 		return ret;
+@@ -463,7 +503,8 @@ static int vc4_v3d_bind(struct device *dev, struct device *master, void *data)
+ 	if (ret)
+ 		return ret;
+ 
+-	if (V3D_READ(V3D_IDENT0) != V3D_EXPECTED_IDENT0) {
++	if (V3D_READ(V3D_IDENT0) != V3D_EXPECTED_IDENT0 &&
++	    V3D_READ(V3D_IDENT0) != ((3 << 24) | ('V' << 0) | ('3' << 8) | ('D' << 16))) {
+ 		drm_err(drm, "V3D_IDENT0 read 0x%08x instead of 0x%08x\n",
+ 			V3D_READ(V3D_IDENT0), V3D_EXPECTED_IDENT0);
+ 		ret = -EINVAL;
+--- a/arch/mips/bmips/setup.c
++++ b/arch/mips/bmips/setup.c
+@@ -140,14 +140,13 @@ static void bcm6368_quirks(void)
+  */
+ static void airties_air7310t_quirks(void)
+ {
+-	unsigned int i, stopped = 0;
++	unsigned int i, active = 0;
+ 
+ 	for (i = 0; i < BCM7231_RDC_DESCS; i++) {
+ 		if (__raw_readl(REG_BCM7231_RDC_DESC_CONFIG(i)) &
+ 		    BCM7231_RDC_DESC_ACTIVE)
+-			stopped++;
+-		__raw_writel(0, REG_BCM7231_RDC_DESC_CONFIG(i));
++			active++;
+ 	}
+-	pr_info("RDC: %u display lists left running by CFE, stopped\n", stopped);
++	pr_info("RDC: %u display lists left running by CFE, kept alive for HDMI simplefb\n", active);
+ }

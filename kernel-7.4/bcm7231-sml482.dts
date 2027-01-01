@@ -1,0 +1,123 @@
+// SPDX-License-Identifier: GPL-2.0
+/dts-v1/;
+
+#include "bcm7231.dtsi"
+
+/ {
+	compatible = "smartlabs,sml482", "airties,air7310t", "brcm,bcm7231";
+	model = "SmartLabs SML-482 HD Base";
+
+	memory@0 {
+		device_type = "memory";
+		reg = <0x00000000 0x10000000>,
+		      <0x20000000 0x10000000>;
+	};
+
+	reserved-memory {
+		#address-cells = <1>;
+		#size-cells = <1>;
+		ranges;
+
+		fb_reserved: framebuffer@c800000 {
+			reg = <0x0c800000 0x00200000>;
+			no-map;
+		};
+
+		rdc_reserved: rdc@5800000 {
+			reg = <0x05800000 0x00100000>;
+			no-map;
+		};
+	};
+
+	chosen {
+		#address-cells = <1>;
+		#size-cells = <1>;
+		ranges;
+
+		bootargs = "console=ttyS2,115200 root=/dev/sda5 rootwait rw init=/sbin/init";
+		stdout-path = &uart2;
+
+		framebuffer0: framebuffer@c800000 {
+			compatible = "simple-framebuffer";
+			reg = <0x0c800000 0x000ca800>;
+			width = <720>;
+			height = <576>;
+			stride = <1440>;
+			format = "r5g6b5";
+			memory-region = <&fb_reserved>;
+		};
+	};
+
+	vc4: gpu {
+		compatible = "brcm,cygnus-vc4";
+	};
+
+	rdb {
+		gfx_l2_intc: interrupt-controller@453000 {
+			compatible = "brcm,l2-intc";
+			reg = <0x453000 0x30>;
+			interrupt-controller;
+			#interrupt-cells = <1>;
+			interrupt-parent = <&periph_intc>;
+			interrupts = <28>;
+		};
+
+		v3d: v3d@451000 {
+			compatible = "brcm,cygnus-v3d";
+			reg = <0x451000 0x1000>, <0x454000 0x100>;
+			interrupt-parent = <&gfx_l2_intc>;
+			interrupts = <1>;
+		};
+	};
+};
+
+&uart0 { status = "okay"; };
+&uart1 { status = "okay"; };
+&uart2 { status = "okay"; };
+&enet0 { status = "okay"; };
+&ehci0 { status = "okay"; };
+&ohci0 { status = "okay"; };
+&ehci1 { status = "okay"; };
+&ohci1 { status = "okay"; };
+
+&nand {
+	status = "okay";
+
+	nandcs@2 {
+		compatible = "brcm,nandcs";
+		reg = <2>;
+		nand-on-flash-bbt;
+		nand-ecc-strength = <4>;
+		nand-ecc-step-size = <512>;
+		brcm,nand-oob-sector-size = <16>;
+
+		partitions {
+			compatible = "fixed-partitions";
+			#address-cells = <1>;
+			#size-cells = <1>;
+
+			partition@0 {
+				label = "kernel";
+				reg = <0x00000000 0x00800000>;
+			};
+
+			partition@800000 {
+				label = "backup_kernel";
+				reg = <0x00800000 0x00800000>;
+			};
+
+			partition@1000000 {
+				label = "raw";
+				reg = <0x01000000 0x0f000000>;
+			};
+		};
+	};
+};
+
+&sata { status = "okay"; };
+&sata_phy { status = "okay"; };
+&watchdog { status = "okay"; };
+&kir { status = "okay"; };
+&bsc_a { status = "okay"; };
+&bsc_b { status = "okay"; };
+&bsc_c { status = "okay"; };
